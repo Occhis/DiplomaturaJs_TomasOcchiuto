@@ -10,9 +10,8 @@ class Tecnologia {
     }
 
     registrarEstudio(horas) {
-        if (isNaN(horas) || horas <= 0) {
-            return 0;
-        }
+        if (isNaN(horas) || horas <= 0) return 0;
+
         const xpGanada = horas * this.multiplicadorXP;
         this.horasAcumuladas += horas;
         this.puntosXP += xpGanada;
@@ -24,14 +23,11 @@ class Tecnologia {
         return xpGanada;
     }
 
-  
     obtenerResumen() {
         const estado = this.dominada ? "Dominada ✅" : "En progreso";
-        return `[#${this.id}] ${this.nombre} (${this.categoria}) | x${this.multiplicadorXP} XP | ${this.horasAcumuladas}h | ${this.puntosXP} pts | ${estado}`;
+        return `[ID:${this.id}] ${this.nombre} (${this.categoria}) | x${this.multiplicadorXP} XP | ${this.horasAcumuladas}h | ${this.puntosXP} pts | ${estado}`;
     }
 }
-
-
 const techHtml = new Tecnologia(1, "HTML", "Frontend", 1);
 const techCss = new Tecnologia(2, "CSS", "Frontend", 1);
 const techJs = new Tecnologia(3, "JavaScript", "Lenguaje", 2);
@@ -45,55 +41,88 @@ const estadoUsuario = {
     nombre: "Estudiante",
     sesiones: 0
 };
+function buscarTecnologia(lista, criterio) {
+    const limpio = criterio.trim().toLowerCase();
+    const idBuscado = parseInt(limpio);
 
-
-function verificarInstanciasEnConsola() {
-    console.log("=== VERIFICACIÓN DE INSTANCIAS Y MÉTODOS ===");
-    console.log("Instancias iniciales:");
-    console.log(techJs.obtenerResumen());
-    console.log(techReact.obtenerResumen());
-    console.log(techGit.obtenerResumen());
-
-   
-    const techPrueba = new Tecnologia(99, "TypeScript", "Lenguaje", 2);
-    console.log("\nAntes de registrar estudio:", techPrueba.obtenerResumen());
-    techPrueba.registrarEstudio(12);
-    console.log("Después de registrar 12h:", techPrueba.obtenerResumen());
-    console.log("============================================\n");
+    return lista.find(
+        (tech) => tech.nombre.toLowerCase() === limpio || tech.id === idBuscado
+    ) || null;
+}
+function existeTecnologia(lista, nombre) {
+    const limpio = nombre.trim().toLowerCase();
+    return lista.some((tech) => tech.nombre.toLowerCase() === limpio);
+}
+function filtrarPorCategoria(lista, categoria) {
+    if (categoria === "Todas") return lista;
+    return lista.filter((tech) => tech.categoria === categoria);
 }
 
-
-function buscarTecnologiaPorNombre(lista, termino) {
-    const limpio = termino.trim().toLowerCase();
-    return lista.find((tech) => tech.nombre.toLowerCase() === limpio) || null;
+function filtrarDominadas(lista) {
+    return lista.filter((tech) => tech.dominada === true);
 }
+function generarReporteProgreso(lista) {
+    return lista.map((tech) => {
+        const porcentajeMeta = Math.min(100, Math.round((tech.horasAcumuladas / 10) * 100));
+        return `${tech.nombre} [${tech.categoria}]: ${tech.horasAcumuladas}h / 10h (${porcentajeMeta}% meta) — ${tech.puntosXP} XP`;
+    });
+}
+function calcularTotalesGlobales(lista) {
+    return lista.reduce(
+        (acumulador, tech) => {
+            acumulador.horas += tech.horasAcumuladas;
+            acumulador.xp += tech.puntosXP;
+            return acumulador;
+        },
+        { horas: 0, xp: 0 }
+    );
+}
+function obtenerRankingPorXP(lista) {
+    return [...lista].sort((a, b) => b.puntosXP - a.puntosXP);
+}
+function verificarOrdenSuperiorEnConsola() {
+    console.log("=== PRE-ENTREGA 6: PRUEBA DE FUNCIONES DE ORDEN SUPERIOR ===");
+    const encontrada = buscarTecnologia(tecnologiasEstudio, "React");
+    console.log("1. find('React'):", encontrada);
+    const soloFrontend = filtrarPorCategoria(tecnologiasEstudio, "Frontend");
+    console.log("2. filter(categoria === 'Frontend'):", soloFrontend);
+    const reporteInicial = generarReporteProgreso(tecnologiasEstudio);
+    console.log("3. map(reporte de progreso):", reporteInicial);
+
+    const totales = calcularTotalesGlobales(tecnologiasEstudio);
+    console.log("4. reduce(totales iniciales):", totales);
+    console.log("============================================================\n");
+}
+const validarHoras = (horas) => !isNaN(horas) && horas > 0;
 
 function obtenerSiguienteId(lista) {
     if (lista.length === 0) return 1;
-    const maxId = Math.max(...lista.map((tech) => tech.id));
-    return maxId + 1;
+    return Math.max(...lista.map((tech) => tech.id)) + 1;
 }
-
-const validarHoras = (horas) => !isNaN(horas) && horas > 0;
 
 function mostrarFeedback(mensaje) {
-    const cajaFeedback = document.getElementById("mensaje-feedback");
-    cajaFeedback.textContent = mensaje;
+    document.getElementById("mensaje-feedback").textContent = mensaje;
 }
-
-function renderizarTecnologias() {
+function renderizarTecnologias(listaAMostrar = tecnologiasEstudio) {
     const ulTecnologias = document.getElementById("lista-tecnologias");
     const selectIndice = document.getElementById("select-indice");
 
     ulTecnologias.innerHTML = "";
     selectIndice.innerHTML = "";
 
+    if (listaAMostrar.length === 0) {
+        const liVacio = document.createElement("li");
+        liVacio.textContent = "No hay tecnologías que coincidan con el filtro aplicado.";
+        ulTecnologias.appendChild(liVacio);
+    } else {
+        listaAMostrar.forEach((tech) => {
+            const li = document.createElement("li");
+            const marcaDominada = tech.dominada ? " ⭐" : "";
+            li.textContent = `#${tech.id} ${tech.nombre} [${tech.categoria}] — ${tech.horasAcumuladas}h | ${tech.puntosXP} XP${marcaDominada}`;
+            ulTecnologias.appendChild(li);
+        });
+    }
     tecnologiasEstudio.forEach((tech, indice) => {
-        const li = document.createElement("li");
-        const marcaDominada = tech.dominada ? " ⭐" : "";
-        li.textContent = `[${indice}] ${tech.nombre} (${tech.horasAcumuladas}h | ${tech.puntosXP} XP)${marcaDominada}`;
-        ulTecnologias.appendChild(li);
-
         const option = document.createElement("option");
         option.value = indice;
         option.textContent = `Índice ${indice}: ${tech.nombre} (${tech.categoria})`;
@@ -102,30 +131,39 @@ function renderizarTecnologias() {
 }
 
 function renderizarEstadisticas() {
-    let totalHoras = 0;
-    let totalXP = 0;
-
-    for (const tech of tecnologiasEstudio) {
-        totalHoras += tech.horasAcumuladas;
-        totalXP += tech.puntosXP;
-    }
+    const totales = calcularTotalesGlobales(tecnologiasEstudio);
+    const dominadas = filtrarDominadas(tecnologiasEstudio);
 
     document.getElementById("stat-sesiones").textContent = estadoUsuario.sesiones;
-    document.getElementById("stat-horas").textContent = `${totalHoras} hrs`;
-    document.getElementById("stat-xp").textContent = `${totalXP} pts`;
+    document.getElementById("stat-horas").textContent = `${totales.horas} hrs`;
+    document.getElementById("stat-xp").textContent = `${totales.xp} pts`;
+    document.getElementById("stat-dominadas").textContent = `${dominadas.length} / ${tecnologiasEstudio.length}`;
+}
+
+function renderizarReporteMap() {
+    const ulReporte = document.getElementById("lista-reporte-map");
+    ulReporte.innerHTML = "";
+
+    const lineasReporte = generarReporteProgreso(tecnologiasEstudio);
+    console.log("Reporte transformado con map():", lineasReporte);
+
+    lineasReporte.forEach((linea) => {
+        const li = document.createElement("li");
+        li.textContent = linea;
+        ulReporte.appendChild(li);
+    });
 }
 
 function renderizarHistorial() {
     const ulHistorial = document.getElementById("lista-historial");
     ulHistorial.innerHTML = "";
 
-    for (const registro of historialSesiones) {
+    historialSesiones.forEach((registro) => {
         const li = document.createElement("li");
         li.textContent = registro;
         ulHistorial.appendChild(li);
-    }
+    });
 }
-
 function actualizarNombreUsuario() {
     const inputNombre = document.getElementById("input-nombre");
     const nombreLimpio = inputNombre.value.trim();
@@ -137,46 +175,47 @@ function actualizarNombreUsuario() {
     }
 }
 
-function agregarTecnologia(alInicio = false) {
+function agregarTecnologia() {
     const inputTech = document.getElementById("input-tech");
+    const selectCat = document.getElementById("select-categoria-nueva");
+
     const nombre = inputTech.value.trim();
+    const categoria = selectCat.value;
 
     if (nombre === "") {
-        mostrarFeedback("⚠️ Escribe el nombre de una tecnología para agregar.");
+        mostrarFeedback(" Escribe el nombre de una tecnología para agregar.");
         return;
     }
-
-    if (buscarTecnologiaPorNombre(tecnologiasEstudio, nombre)) {
-        mostrarFeedback(`⚠️ "${nombre}" ya existe en tu catálogo.`);
+    if (existeTecnologia(tecnologiasEstudio, nombre)) {
+        mostrarFeedback(` "${nombre}" ya existe en tu catálogo (validado con some()).`);
         return;
     }
 
     const nuevoId = obtenerSiguienteId(tecnologiasEstudio);
-    const nuevaInstancia = new Tecnologia(nuevoId, nombre, "Personalizada", 2);
+    const nuevaInstancia = new Tecnologia(nuevoId, nombre, categoria, 2);
+    tecnologiasEstudio.push(nuevaInstancia);
 
-    if (alInicio) {
-        tecnologiasEstudio.unshift(nuevaInstancia);
-        mostrarFeedback(`✅ Se instanció y agregó "${nuevaInstancia.nombre}" al inicio.`);
-    } else {
-        tecnologiasEstudio.push(nuevaInstancia);
-        mostrarFeedback(`✅ Se instanció y agregó "${nuevaInstancia.nombre}" al final.`);
-    }
+    console.log("Nueva instancia agregada:", nuevaInstancia);
+    mostrarFeedback(` Se instanció "${nuevaInstancia.nombre}" (${categoria}).`);
 
-    console.log("Nueva instancia creada:", nuevaInstancia.obtenerResumen());
     inputTech.value = "";
+    document.getElementById("filtro-categoria").value = "Todas";
     renderizarTecnologias();
+    renderizarEstadisticas();
+    renderizarReporteMap();
 }
 
 function eliminarUltimaTecnologia() {
     if (tecnologiasEstudio.length === 0) {
-        mostrarFeedback("⚠️ No hay elementos para eliminar.");
+        mostrarFeedback(" No hay elementos para eliminar.");
         return;
     }
 
     const eliminada = tecnologiasEstudio.pop();
-    mostrarFeedback(`🗑️ Se eliminó el objeto "${eliminada.nombre}" (${eliminada.puntosXP} XP).`);
+    mostrarFeedback(` Se eliminó "${eliminada.nombre}".`);
     renderizarTecnologias();
     renderizarEstadisticas();
+    renderizarReporteMap();
 }
 
 function buscarTecnologiaDOM() {
@@ -184,18 +223,51 @@ function buscarTecnologiaDOM() {
     const termino = inputBuscar.value.trim();
 
     if (termino === "") {
-        mostrarFeedback("⚠️ Ingresa un término de búsqueda.");
+        mostrarFeedback(" Ingresa un nombre o ID para buscar con find().");
         return;
     }
 
-    const encontrada = buscarTecnologiaPorNombre(tecnologiasEstudio, termino);
+    const encontrada = buscarTecnologia(tecnologiasEstudio, termino);
+    console.log(`Resultado de find("${termino}"):`, encontrada);
 
     if (encontrada) {
-        const posicion = tecnologiasEstudio.indexOf(encontrada);
-        mostrarFeedback(`✅ Índice ${posicion}: ${encontrada.obtenerResumen()}`);
+        mostrarFeedback(` find() encontró: ${encontrada.obtenerResumen()}`);
+        renderizarTecnologias([encontrada]);
     } else {
-        mostrarFeedback(`❌ "${termino}" no se encuentra en la colección.`);
+        mostrarFeedback(` find() no encontró coincidencias para "${termino}".`);
     }
+}
+
+function manejarFiltroCategoria(evento) {
+    const categoriaSeleccionada = evento.target.value;
+    const filtradas = filtrarPorCategoria(tecnologiasEstudio, categoriaSeleccionada);
+
+    console.log(`Resultado de filter("${categoriaSeleccionada}"):`, filtradas);
+    mostrarFeedback(` Mostrando ${filtradas.length} tecnología(s) en categoría "${categoriaSeleccionada}".`);
+    renderizarTecnologias(filtradas);
+}
+
+function mostrarSoloDominadasDOM() {
+    const dominadas = filtrarDominadas(tecnologiasEstudio);
+    console.log("Resultado de filter(dominada === true):", dominadas);
+
+    mostrarFeedback(` Mostrando ${dominadas.length} tecnología(s) dominada(s) (≥ 10 horas).`);
+    renderizarTecnologias(dominadas);
+}
+
+function ordenarPorXPDOM() {
+    const ranking = obtenerRankingPorXP(tecnologiasEstudio);
+    console.log("Resultado de sort(XP descendente):", ranking);
+
+    mostrarFeedback(" Catálogo ordenado de mayor a menor XP con sort().");
+    renderizarTecnologias(ranking);
+}
+
+function restablecerVistaCatalogo() {
+    document.getElementById("filtro-categoria").value = "Todas";
+    document.getElementById("input-buscar").value = "";
+    mostrarFeedback(" Mostrando catálogo completo.");
+    renderizarTecnologias(tecnologiasEstudio);
 }
 
 function reemplazarTecnologiaDOM() {
@@ -211,11 +283,12 @@ function reemplazarTecnologiaDOM() {
     const nuevaInstancia = new Tecnologia(anterior.id, nuevoNombre, anterior.categoria, anterior.multiplicadorXP);
 
     tecnologiasEstudio.splice(indice, 1, nuevaInstancia);
-    mostrarFeedback(`🔄 Índice ${indice} reemplazado: "${anterior.nombre}" → "${nuevaInstancia.nombre}".`);
+    mostrarFeedback(` Índice ${indice} reemplazado: "${anterior.nombre}" → "${nuevaInstancia.nombre}".`);
 
     inputReemplazo.value = "";
     renderizarTecnologias();
     renderizarEstadisticas();
+    renderizarReporteMap();
 }
 
 function manejarRegistroSesion(evento) {
@@ -228,46 +301,48 @@ function manejarRegistroSesion(evento) {
     const horas = parseFloat(inputHoras.value);
 
     if (nombreIngresado === "" || !validarHoras(horas)) {
-        mostrarFeedback("⚠️ Ingresa una tecnología válida y horas mayores a 0.");
+        mostrarFeedback(" Ingresa una tecnología válida y horas mayores a 0.");
         return;
     }
-
-
-    let techObjeto = buscarTecnologiaPorNombre(tecnologiasEstudio, nombreIngresado);
+    let techObjeto = buscarTecnologia(tecnologiasEstudio, nombreIngresado);
     if (!techObjeto) {
         const nuevoId = obtenerSiguienteId(tecnologiasEstudio);
         techObjeto = new Tecnologia(nuevoId, nombreIngresado, "Personalizada", 2);
         tecnologiasEstudio.push(techObjeto);
     }
 
-
     const xpGanada = techObjeto.registrarEstudio(horas);
     estadoUsuario.sesiones++;
 
-    const descripcion = `#${estadoUsuario.sesiones} - ${techObjeto.nombre.toUpperCase()} (${horas} hrs | +${xpGanada} XP | Acumulado: ${techObjeto.horasAcumuladas}h)`;
+    const descripcion = `#${estadoUsuario.sesiones} - ${techObjeto.nombre.toUpperCase()} (${horas}h | +${xpGanada} XP | Total: ${techObjeto.horasAcumuladas}h)`;
     historialSesiones.push(descripcion);
 
-    console.log("Estado actualizado del objeto:", techObjeto.obtenerResumen());
-    mostrarFeedback(`🚀 ¡Sesión registrada en ${techObjeto.nombre}! Sumaste ${xpGanada} XP.`);
+    console.log("Sesión registrada en instancia:", techObjeto);
+    mostrarFeedback(` ¡Sesión registrada en ${techObjeto.nombre}! Sumaste ${xpGanada} XP.`);
 
+    document.getElementById("filtro-categoria").value = "Todas";
     renderizarTecnologias();
     renderizarEstadisticas();
+    renderizarReporteMap();
     renderizarHistorial();
 
     inputTech.value = "";
     inputHoras.value = "";
 }
-
 function iniciarSimulador() {
-    verificarInstanciasEnConsola();
+    verificarOrdenSuperiorEnConsola();
     renderizarTecnologias();
     renderizarEstadisticas();
+    renderizarReporteMap();
 
     document.getElementById("btn-guardar-nombre").addEventListener("click", actualizarNombreUsuario);
-    document.getElementById("btn-agregar-final").addEventListener("click", () => agregarTecnologia(false));
-    document.getElementById("btn-agregar-inicio").addEventListener("click", () => agregarTecnologia(true));
+    document.getElementById("btn-agregar-final").addEventListener("click", agregarTecnologia);
     document.getElementById("btn-eliminar-ultima").addEventListener("click", eliminarUltimaTecnologia);
     document.getElementById("btn-buscar").addEventListener("click", buscarTecnologiaDOM);
+    document.getElementById("filtro-categoria").addEventListener("change", manejarFiltroCategoria);
+    document.getElementById("btn-filtrar-dominadas").addEventListener("click", mostrarSoloDominadasDOM);
+    document.getElementById("btn-ordenar-xp").addEventListener("click", ordenarPorXPDOM);
+    document.getElementById("btn-ver-todas").addEventListener("click", restablecerVistaCatalogo);
     document.getElementById("btn-actualizar").addEventListener("click", reemplazarTecnologiaDOM);
     document.getElementById("form-sesion").addEventListener("submit", manejarRegistroSesion);
 }
